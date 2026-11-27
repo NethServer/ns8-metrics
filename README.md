@@ -38,8 +38,7 @@ The module is automatically installed by the cluster initialization script.
 ## Configure
 
 Launch `configure-module`, by setting the following parameters:
-- `prometheus_path`: path to access Prometheus web UI, if left blank Prometheus will be not exposed; if enabled, you can authenticate with the same
-   credentials used to access the `/cluster-admin` web UI
+- `prometheus_path`: ignored, kept for compatibility; Prometheus is not exposed, see [Prometheus web interface (debug)](#prometheus-web-interface-debug)
 - `grafana_path`: path to access Grafana web UI, if left blank grafana will be stopped; if enabled, you can authenticate with the same
    credentials used to access the `/cluster-admin` web UI
 - `mail_to`: list of email addresses to receive critical alerts, this requires that mail notifications are enabled at cluster level
@@ -48,7 +47,7 @@ Launch `configure-module`, by setting the following parameters:
 
 Example:
 
-    api-cli run module/metrics1/configure-module --data '{"prometheus_path": "prometheus", "grafana_path": "grafana", "mail_to": ["alert@example.org"], "mail_from": "no-reply@example.org", "mail_template": ""}'
+    api-cli run module/metrics1/configure-module --data '{"grafana_path": "grafana", "mail_to": ["alert@example.org"], "mail_from": "no-reply@example.org", "mail_template": ""}'
 
 You can send a test alert to verify the mail configuration:
 
@@ -62,6 +61,9 @@ Configuration files are saved inside the state directory. The most important fil
 - alertmanager.yml: Alertmanager configuration
   - templates.d: directory containing custom alert templates
 - local.yml: Grafana configuration, if enabled
+- basic_auth.json: Prometheus and Alertmanager password, see [Local credentials](#local-credentials)
+- web-config.yml: Prometheus and Alertmanager password hash
+- grafana-jwt.pub: api-server token public key, see [Grafana authentication](#grafana-authentication)
 
 ### Forwarding alerts to my.nethesis.it
 
@@ -212,7 +214,7 @@ redis-cli -x hset module/metrics1/custom_templates myalert <myalert.tmpl
 
 Configure the module to use the new template:
 ```
-api-cli run module/metrics1/configure-module --data '{"prometheus_path": "prometheus", "grafana_path": "grafana", "mail_from": "no-reply@example.org", "mail_to": ["alert@example.org"], "mail_template": "myalert"}'
+api-cli run module/metrics1/configure-module --data '{"grafana_path": "grafana", "mail_from": "no-reply@example.org", "mail_to": ["alert@example.org"], "mail_template": "myalert"}'
 ```
 
 You can test the template rendering using the following command:
@@ -419,6 +421,13 @@ changes(ns8_container_start_time_seconds{module_id="nethvoice-proxy1",container=
 The Grafana service is configured to load all datasources and dashboards from the `datasources` and `dashboards` directories.
 The service must be restarted when a new datasource or dashboard is added or removed.
 
+### Grafana authentication
+
+Grafana accepts only the `X-Auth-Token` header, a short-lived JWT added by
+the api-server through Traefik forward auth. At start, `provision-grafana`
+saves the api-server public key in `grafana-jwt.pub`. If the key cannot be
+fetched, the existing file is kept.
+
 ### Dashboards
 
 Dashboards are defined in JSON format. The module provides 2 types of dashboards:
@@ -548,6 +557,33 @@ To revert to the defaults, remove the variable:
 ```bash
 runagent -m metrics1 python3 -c 'import agent ; agent.unset_env("PODMAN_RUN_OPTS")'
 runagent -m metrics1 systemctl --user restart grafana.service
+```
+
+### Prometheus web interface (debug)
+
+Prometheus is not exposed through Traefik. Use an SSH tunnel to the leader
+node, then open `http://127.0.0.1:9091` and log in as `metrics`:
+
+```bash
+ssh -L 9091:127.0.0.1:9091 root@<leader>
+```
+
+### Local credentials
+
+Prometheus (`127.0.0.1:9091`) and Alertmanager (`127.0.0.1:9093`) require
+HTTP basic authentication, user `metrics`. The password is in
+`basic_auth.json`, read also by the core `list-alerts` and `list-nodes`
+actions: do not rename the file or its keys.
+
+```bash
+runagent -m metrics1 cat basic_auth.json
+```
+
+To change the password, delete the file and restart the services:
+
+```bash
+runagent -m metrics1 rm -f basic_auth.json
+runagent -m metrics1 systemctl --user restart prometheus.service alertmanager.service grafana.service
 ```
 
 ## Testing
