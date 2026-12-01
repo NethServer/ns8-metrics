@@ -28,6 +28,10 @@ Check if Grafana is accessible from Traefik with basic auth
     Wait Until Keyword Succeeds    30    1s
     ...     HTTP-Basic authentication accepted    https://127.0.0.1/grafana/    admin:Nethesis,1234
 
+Grafana Loki drilldown limits work
+    Wait Until Keyword Succeeds    30    1s
+    ...     HTTP-Basic authentication accepted    https://127.0.0.1/grafana/api/datasources/uid/loki/resources/drilldown-limits    admin:Nethesis,1234
+
 Check if Prometheus is accessible from Traefik with basic auth
     Wait Until Keyword Succeeds    30    1s
     ...     HTTP-Basic authentication accepted    https://127.0.0.1/prometheus/    admin:Nethesis,1234

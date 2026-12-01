@@ -67,8 +67,12 @@ with open('datasources/local.yml', 'w') as fp:
     fp.write(f'    url: {logcli["LOKI_ADDR"]}\n')
     fp.write(f'    basicAuth: true\n')
     fp.write(f'    basicAuthUser: {logcli["LOKI_API_AUTH_USERNAME"]}\n')
+    # Some Loki endpoints, like drilldown-limits, need the tenant header
+    fp.write('    jsonData:\n')
+    fp.write('      httpHeaderName1: X-Scope-OrgID\n')
     fp.write('    secureJsonData:\n')
     fp.write(f'      basicAuthPassword: {logcli["LOKI_API_AUTH_PASSWORD"]}\n')
+    fp.write('      httpHeaderValue1: fake\n')
 
     fp.write('  - name: Alertmanager\n')
     fp.write('    type: alertmanager\n')
