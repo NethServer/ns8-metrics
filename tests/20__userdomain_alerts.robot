@@ -21,7 +21,7 @@ Alerts Should Be Loaded
         Should Contain    ${out}    "name":"${name}"
     END
     Should Match Regexp    ${out}    "name":"UserDomainDown"[^}]*?"duration":240
-    Should Match Regexp    ${out}    "name":"UserDomainProviderDown"[^}]*?"duration":600
+    Should Match Regexp    ${out}    "name":"UserDomainProviderDown"[^}]*?"duration":240
 
 Run Command
     [Arguments]    ${command}

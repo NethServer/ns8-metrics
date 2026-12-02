@@ -208,7 +208,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
   rules:
   - alert: UserDomainProviderDown
     expr: ns8_user_domain_provider_up == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 600)
-    for: 10m
+    for: 4m
     labels:
       severity: warning
       service: userdomain
@@ -232,7 +232,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
 
   # A dead timer freezes the last value: the rules above ignore stale data, this one reports it
   - alert: UserDomainProbeStale
-    expr: time() - ns8_user_domain_probe_timestamp_seconds > 600
+    expr: time() - ns8_user_domain_probe_timestamp_seconds > 300
     for: 5m
     labels:
       severity: warning
@@ -240,6 +240,6 @@ with open('rules.d/userdomains.yml', 'w') as f:
     annotations:
       summary_en: "User domain {{ $labels.location }} probe is stale on node {{ $labels.node }}"
       summary_it: "La sonda del dominio utenti {{ $labels.location }} è ferma sul nodo {{ $labels.node }}"
-      description_en: "Node {{ $labels.node }} has not refreshed the status of {{ $labels.location }} user domains for more than 10 minutes. The probe timer may be stopped."
-      description_it: "Il nodo {{ $labels.node }} non aggiorna lo stato dei domini utenti {{ $labels.location }} da più di 10 minuti. Il timer della sonda potrebbe essere fermo."
+      description_en: "Node {{ $labels.node }} has not refreshed the status of {{ $labels.location }} user domains for more than 5 minutes. The probe timer may be stopped."
+      description_it: "Il nodo {{ $labels.node }} non aggiorna lo stato dei domini utenti {{ $labels.location }} da più di 5 minuti. Il timer della sonda potrebbe essere fermo."
 ''')
