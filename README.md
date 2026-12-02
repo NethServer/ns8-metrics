@@ -27,9 +27,13 @@ Available alerts:
 - SWAP is getting full
 - One ore more backups have failed
 - Paritions are getting full
+- A user domain provider is not reachable from a node, warning (alert 4 to 7 minutes after the failure)
+- A user domain has no reachable provider, critical (alert 4 to 7 minutes after the failure)
+- The user domain probe is stale, warning (alert about 10 minutes after the last update)
 
 By default, the system will send alerts only to Nethesis portals.
 Mail notifications can be enabled by setting the `mail_to` parameter, see the [Configure](#configure) section.
+Only critical alerts are sent by mail. Warnings are shown in the node alerts of the cluster admin UI.
 
 ## Install
 

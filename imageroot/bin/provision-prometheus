@@ -39,6 +39,12 @@ ALERT_MANAGER_DEFAULT_CONFIG = {
         'target_matchers': ['severity="warning"'],
         # A critical alert must inhibit warnings only for the same provider.
         'equal': ['alertname', 'module_id']
+        },
+        {
+        'source_matchers': ['alertname="UserDomainDown"'],
+        'target_matchers': ['alertname="UserDomainProviderDown"'],
+        # The whole domain is down, one notification is enough.
+        'equal': ['domain', 'location', 'node']
         }
     ],
     'receivers': [{'name': 'default-receiver'}],
