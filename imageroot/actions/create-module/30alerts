@@ -207,7 +207,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
 - name: UserDomains
   rules:
   - alert: UserDomainProviderDown
-    expr: ns8_user_domain_provider_up == 0
+    expr: ns8_user_domain_provider_up == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 900)
     for: 10m
     labels:
       severity: warning
@@ -219,7 +219,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
       description_it: "Il nodo {{ $labels.node }} non riesce a eseguire il bind sul provider {{ $labels.location }} {{ $labels.provider }} del dominio utenti {{ $labels.domain }}. Altri provider potrebbero ancora servire il dominio."
 
   - alert: UserDomainDown
-    expr: max by (domain, location, node, target_type) (ns8_user_domain_provider_up) == 0
+    expr: max by (domain, location, node, target_type) (ns8_user_domain_provider_up) == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 900)
     for: 10m
     labels:
       severity: critical
@@ -230,7 +230,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
       description_en: "Node {{ $labels.node }} cannot bind to any provider of the {{ $labels.location }} user domain {{ $labels.domain }}. Users cannot log in."
       description_it: "Il nodo {{ $labels.node }} non riesce a eseguire il bind su nessun provider del dominio utenti {{ $labels.location }} {{ $labels.domain }}. Gli utenti non possono accedere."
 
-  # A dead timer freezes the last value, so check the probe age
+  # A dead timer freezes the last value: the rules above ignore stale data, this one reports it
   - alert: UserDomainProbeStale
     expr: time() - ns8_user_domain_probe_timestamp_seconds > 900
     for: 5m
