@@ -20,7 +20,7 @@ Alerts Should Be Loaded
     FOR    ${name}    IN    UserDomainProviderDown    UserDomainDown    UserDomainProbeStale
         Should Contain    ${out}    "name":"${name}"
     END
-    Should Match Regexp    ${out}    "name":"UserDomainDown"[^}]*?"duration":600
+    Should Match Regexp    ${out}    "name":"UserDomainDown"[^}]*?"duration":240
     Should Match Regexp    ${out}    "name":"UserDomainProviderDown"[^}]*?"duration":600
 
 Run Command

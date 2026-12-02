@@ -207,7 +207,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
 - name: UserDomains
   rules:
   - alert: UserDomainProviderDown
-    expr: ns8_user_domain_provider_up == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 900)
+    expr: ns8_user_domain_provider_up == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 600)
     for: 10m
     labels:
       severity: warning
@@ -219,8 +219,8 @@ with open('rules.d/userdomains.yml', 'w') as f:
       description_it: "Il nodo {{ $labels.node }} non riesce a eseguire il bind sul provider {{ $labels.location }} {{ $labels.provider }} del dominio utenti {{ $labels.domain }}. Altri provider potrebbero ancora servire il dominio."
 
   - alert: UserDomainDown
-    expr: max by (domain, location, node, target_type) (ns8_user_domain_provider_up) == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 900)
-    for: 10m
+    expr: max by (domain, location, node, target_type) (ns8_user_domain_provider_up) == 0 and on(node, location) (time() - ns8_user_domain_probe_timestamp_seconds < 600)
+    for: 4m
     labels:
       severity: critical
       service: userdomain
@@ -232,7 +232,7 @@ with open('rules.d/userdomains.yml', 'w') as f:
 
   # A dead timer freezes the last value: the rules above ignore stale data, this one reports it
   - alert: UserDomainProbeStale
-    expr: time() - ns8_user_domain_probe_timestamp_seconds > 900
+    expr: time() - ns8_user_domain_probe_timestamp_seconds > 600
     for: 5m
     labels:
       severity: warning
@@ -240,6 +240,6 @@ with open('rules.d/userdomains.yml', 'w') as f:
     annotations:
       summary_en: "User domain {{ $labels.location }} probe is stale on node {{ $labels.node }}"
       summary_it: "La sonda del dominio utenti {{ $labels.location }} è ferma sul nodo {{ $labels.node }}"
-      description_en: "Node {{ $labels.node }} has not refreshed the status of {{ $labels.location }} user domains for more than 15 minutes. The probe timer may be stopped."
-      description_it: "Il nodo {{ $labels.node }} non aggiorna lo stato dei domini utenti {{ $labels.location }} da più di 15 minuti. Il timer della sonda potrebbe essere fermo."
+      description_en: "Node {{ $labels.node }} has not refreshed the status of {{ $labels.location }} user domains for more than 10 minutes. The probe timer may be stopped."
+      description_it: "Il nodo {{ $labels.node }} non aggiorna lo stato dei domini utenti {{ $labels.location }} da più di 10 minuti. Il timer della sonda potrebbe essere fermo."
 ''')
