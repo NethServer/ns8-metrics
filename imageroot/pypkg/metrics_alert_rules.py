@@ -67,30 +67,26 @@ class PromtoolRunner:
             raise RuleInfrastructureError("PROMETHEUS_IMAGE is not set")
         self.executor = executor
 
-    def __call__(self, arguments):
-        command = [
+    def _command(self, arguments, *options):
+        # The caller captures promtool output: do not copy it to journald,
+        # where each container's random name would become a new log name.
+        return [
             "/usr/bin/podman",
             "run",
             "--rm",
+            *options,
+            "--log-driver=none",
             "--network=none",
             "--entrypoint=/bin/promtool",
             self.image,
             *arguments,
         ]
-        return self._execute(command)
+
+    def __call__(self, arguments):
+        return self._execute(self._command(arguments))
 
     def check_rules(self, candidate):
-        command = [
-            "/usr/bin/podman",
-            "run",
-            "--rm",
-            "--interactive",
-            "--network=none",
-            "--entrypoint=/bin/promtool",
-            self.image,
-            "check",
-            "rules",
-        ]
+        command = self._command(["check", "rules"], "--interactive")
         return self._execute(command, candidate)
 
     def _execute(self, command, stdin=None):
