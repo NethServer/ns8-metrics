@@ -149,6 +149,8 @@ def _decode_target_text(value, label):
     return value
 
 def validate_and_generate_provider_configs(redis_client):
+    """Write provider target files and return their basenames."""
+    written = set()
     for raw_module in redis_client.scan_iter("module/*/metrics_targets"):
         try:
             module = _decode_target_text(raw_module, 'Redis key')
@@ -185,6 +187,8 @@ def validate_and_generate_provider_configs(redis_client):
                 continue
             filename = os.path.join('prometheus.d', basename)
             write_file_atomic(filename, yaml.safe_dump(data, sort_keys=False))
+            written.add(basename)
+    return written
 
 def normalize_provider_targets(
     data, redis_key, target_type, module_id, warning_stream=None
@@ -250,10 +254,12 @@ def clean_up_old_provider_configs(redis_client):
             if entry.is_file() and entry.name.startswith('node_') and entry.name not in nodes:
                 os.remove(entry.path)
 
-def clean_up_old_provisioned_targets(redis_client):
+def clean_up_old_provisioned_targets(keep):
+    # Prometheus watches prometheus.d and can list a file just before
+    # it is removed: remove only the files that were not written again.
     with os.scandir('prometheus.d') as it:
         for entry in it:
-            if entry.name.startswith('provision_'):
+            if entry.name.startswith('provision_') and entry.name not in keep:
                 os.remove(entry.path)
 
 def read_config(redis_client):
@@ -366,10 +372,10 @@ def provision():
     metrics_basic_auth.write_web_config(creds)
 
     # Generate providers configuration
-    clean_up_old_provisioned_targets(redis_client)
     generate_prometheus_config(redis_client, creds)
     generate_node_configs(redis_client)
-    validate_and_generate_provider_configs(raw_redis_client)
+    provider_files = validate_and_generate_provider_configs(raw_redis_client)
+    clean_up_old_provisioned_targets(provider_files)
     clean_up_old_provider_configs(redis_client)
 
     # Generate alertmanager configuration
